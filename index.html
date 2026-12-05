@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>가계부</title>
+<meta name="theme-color" content="#1d7a5a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="가계부">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f6f4;--card:#fff;--ink:#17261f;--sub:#6a7b73;--line:#dbe4df;--in:#c4432f;--out:#1d7a5a;--good:#1d7a5a;--bad:#c4432f;--acc:#17261f;--accink:#fff;
@@ -708,6 +715,9 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     if(doImport(t)){ $("impText").value=""; $("impText").hidden=true; $("impGo").hidden=true; }
   };
   window.addEventListener("error",function(e){ try{ setSync("오류: "+(e.message||"")); }catch(x){} });
+  if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+    try{ navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){}
+  }
   $("date").value=ymd(new Date());
   fillCats();render();
   setSync("이 기기에만 저장 중");
