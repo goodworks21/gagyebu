@@ -144,14 +144,23 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <h2>내역</h2>
   <div id="list"></div>
   <details class="fold">
-    <summary>데이터 내보내기 (백업)</summary>
-    <p class="hint">독립형 앱으로 옮기거나 백업할 때 쓰는 파일이에요. 내역과 분류·카드 목록이 모두 들어가요.</p>
+    <summary>데이터 내보내기 · 가져오기 (백업)</summary>
+    <p class="hint">다른 기기로 옮기거나 백업할 때 써요. 내역과 분류·카드 목록이 모두 들어가요.</p>
     <div class="row2" style="margin-top:10px">
       <button type="button" class="expb" id="expFile">파일로 저장</button>
       <button type="button" class="expb" id="expCopy">복사하기</button>
     </div>
     <textarea id="expOut" rows="5" readonly hidden aria-label="내보내기 내용"></textarea>
     <p class="hint" id="expMsg" role="status" style="margin-top:8px"></p>
+    <p class="hint" style="margin-top:14px">가져오기: 내보낸 파일이나 복사해 둔 내용을 불러와요. 지금 기록은 지워지지 않고, 새 내역만 더해져요.</p>
+    <div class="row2" style="margin-top:10px">
+      <button type="button" class="expb" id="impFile">파일에서 가져오기</button>
+      <button type="button" class="expb" id="impPaste">붙여 넣어 가져오기</button>
+    </div>
+    <input type="file" id="impInput" accept=".json,application/json,text/plain" hidden>
+    <textarea id="impText" rows="5" hidden placeholder="복사해 둔 내용을 여기에 붙여 넣으세요" aria-label="가져올 내용" style="margin-top:10px"></textarea>
+    <button type="button" class="go" id="impGo" hidden style="width:100%;margin-top:10px">가져오기</button>
+    <p class="hint" id="impMsg" role="status" style="margin-top:8px"></p>
   </details>
   <p class="sync" id="sync" role="status"></p>
 </main>
@@ -646,6 +655,57 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     ta.hidden=false; ta.value=s; ta.focus(); ta.select();
     try{ await navigator.clipboard.writeText(s); expMsg("복사했어요 (내역 "+n+"건). 메모 앱 등에 붙여 넣어 두세요."); }
     catch(e){ expMsg("자동 복사가 막혀 있어요. 위 내용을 길게 눌러 전체 선택한 뒤 복사하세요."); }
+  };
+  function impMsg(t){ $("impMsg").textContent=t; }
+  function doImport(txt){
+    var d;
+    try{ d=JSON.parse(String(txt).trim()); }catch(e){ impMsg("내용을 읽지 못했어요. 내보낸 내용 전체를 그대로 넣었는지 확인하세요."); return false; }
+    var arr=Array.isArray(d)?d:(d&&Array.isArray(d.items)?d.items:null);
+    if(!arr){ impMsg("가계부 백업 내용이 아니에요."); return false; }
+    var good=arr.filter(valid), skip=arr.length-good.length, idx={}, add=0, upd=0, cc=0;
+    items.forEach(function(it,i){ idx[it.id]=i; });
+    good.forEach(function(x){
+      var c=JSON.parse(JSON.stringify(x));
+      if(idx[c.id]!==undefined){ items[idx[c.id]]=c; upd++; }
+      else { idx[c.id]=items.length; items.push(c); add++; }
+      cloudSet(c);
+    });
+    var s=d&&d.settings;
+    if(s&&typeof s==="object"){
+      ["out","in","card"].forEach(function(k){
+        if(!Array.isArray(s[k])) return;
+        s[k].forEach(function(v){
+          if(typeof v!=="string"||!v||v.length>20||CATS[k].indexOf(v)>=0) return;
+          var gi=CATS[k].indexOf("기타");
+          if(gi>=0&&gi===CATS[k].length-1) CATS[k].splice(gi,0,v); else CATS[k].push(v);
+          cc++;
+        });
+      });
+      if(cc){ saveCats(); refreshSel(); }
+    }
+    persist(); render();
+    if(!good.length&&!cc){ impMsg("가져올 내역이 없어요."+(skip?" (읽지 못한 항목 "+skip+"건)":"")); return false; }
+    impMsg("가져왔어요: 새 내역 "+add+"건"+(upd?", 이미 있던 내역 "+upd+"건은 백업 내용으로 바꿈":"")+(cc?", 분류·카드 "+cc+"개 추가":"")+(skip?", 읽지 못한 항목 "+skip+"건 건너뜀":"")+".");
+    return true;
+  }
+  $("impFile").onclick=function(){ $("impInput").click(); };
+  $("impInput").onchange=function(){
+    var f=this.files&&this.files[0], inp=this;
+    if(!f) return;
+    var r=new FileReader();
+    r.onload=function(){ doImport(r.result); inp.value=""; };
+    r.onerror=function(){ impMsg("파일을 열지 못했어요. '붙여 넣어 가져오기'를 써 보세요."); inp.value=""; };
+    r.readAsText(f);
+  };
+  $("impPaste").onclick=function(){
+    var show=$("impText").hidden;
+    $("impText").hidden=!show; $("impGo").hidden=!show;
+    if(show) $("impText").focus();
+  };
+  $("impGo").onclick=function(){
+    var t=$("impText").value;
+    if(!t.trim()){ impMsg("가져올 내용을 먼저 붙여 넣으세요."); return; }
+    if(doImport(t)){ $("impText").value=""; $("impText").hidden=true; $("impGo").hidden=true; }
   };
   window.addEventListener("error",function(e){ try{ setSync("오류: "+(e.message||"")); }catch(x){} });
   $("date").value=ymd(new Date());
