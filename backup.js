@@ -56,6 +56,10 @@
       if (Number.isInteger(x.rec) && Number.isInteger(x.recN) && x.recN >= 2 && x.recN <= 60 && x.rec >= 1 && x.rec <= x.recN && (x.recT === "m" || x.recT === "y")) {
         o.rec = x.rec; o.recN = x.recN; o.recT = x.recT;
       }
+      if (typeof x.rg === "string" && ID_RE.test(x.rg) && Number.isInteger(x.rk) && x.rk >= 0 && (x.recT === "m" || x.recT === "y") && validDate(x.recStart)) {
+        o.rg = x.rg; o.rk = x.rk; o.recT = x.recT; o.recStart = x.recStart;
+        if (x.recEnd === true) o.recEnd = true;
+      }
     }
     return o;
   }

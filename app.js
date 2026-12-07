@@ -60,16 +60,9 @@
     var instOn=(type==="out"&&it.pay==="card"&&$("instBtn").getAttribute("aria-pressed")==="true");
     var recNow=(type==="out"&&recOn());
     if(recNow){
-      var rn=parseInt($("recN").value,10);
-      if(!rn||rn<2||rn>60){ $("err").textContent="반복 횟수를 2~60 사이로 입력하세요."; return; }
-      var rstep=($("recT").value==="y")?12:1, rbase=new Date(date+"T00:00:00"), rmade=[];
-      for(var q=0;q<rn;q++){
-        var rc=JSON.parse(JSON.stringify(it));
-        rc.id=it.id+"-"+(q+1); rc.date=ymd(addMonths(rbase,q*rstep));
-        rc.rec=q+1; rc.recN=rn; rc.recT=$("recT").value;
-        items.push(rc); rmade.push(rc);
-      }
-      saveItems(rmade);
+      var rg=it.id;
+      it.id=rg+"-0"; it.rg=rg; it.rk=0; it.recT=$("recT").value; it.recStart=date;
+      items.push(it); saveItems([it]);
     } else if(instOn){
       var n=parseInt($("instN").value,10);
       if(!n||n<2||n>60){ $("err").textContent="할부 개월 수를 2~60 사이로 입력하세요."; return; }
@@ -87,7 +80,7 @@
       items.push(it);
       saveItems([it]);
     }
-    $("amt").value="";$("memo").value="";$("instN").value="";setInst(false);setRec(false);$("recN").value="";
+    $("amt").value="";$("memo").value="";$("instN").value="";setInst(false);setRec(false);
     var d=new Date(date+"T00:00:00"); cur=new Date(d.getFullYear(),d.getMonth(),1);
     render();
   };
@@ -95,6 +88,7 @@
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 
   function render(){
+    extendSeries();
     $("mt").textContent=cur.getFullYear()+"년 "+(cur.getMonth()+1)+"월";
     var m=ym(cur);
     var list=items.filter(function(i){return i.date.slice(0,7)===m}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
@@ -147,6 +141,13 @@
       if(row) openDlg(row.getAttribute("data-open"));
       return;
     }
+    var it0=items.filter(function(x){return x.id===id})[0];
+    if(it0&&it0.rg&&armedDel!==id){
+      armedDel=id; e.target.textContent="이후 모두 삭제"; e.target.style.cssText="font-size:12px;color:var(--bad)";
+      clearTimeout(armT); armT=setTimeout(function(){ armedDel=null; render(); },4000);
+      return;
+    }
+    armedDel=null;
     removeItem(id);
   };
 
@@ -270,34 +271,64 @@
     if(on){ setRec(false); $("instN").focus(); }
   };
   function recOn(){ return $("recBtn").getAttribute("aria-pressed")==="true"; }
-  function recLabel(i){ return (typeof i.rec==="number"&&typeof i.recN==="number")?"정기 "+(i.recT==="y"?"매년":"매월")+" "+i.rec+"/"+i.recN:""; }
+  function recLabel(i){
+    if(i.rg) return "정기 "+(i.recT==="y"?"매년":"매월");
+    return (typeof i.rec==="number"&&typeof i.recN==="number")?"정기 "+(i.recT==="y"?"매년":"매월")+" "+i.rec+"/"+i.recN:"";
+  }
+  var armedDel=null, armT=null;
+  /* 정기결제: 첫 내역만 만들고, 이후 내역은 앞으로 1년치(보고 있는 달까지)를 계속 자동으로 이어 만들어요 */
+  function extendSeries(){
+    if(!ready) return;
+    var last={}, t=new Date(), hz=addMonths(new Date(t.getFullYear(),t.getMonth(),t.getDate()),12);
+    var vend=new Date(cur.getFullYear(),cur.getMonth()+1,0), lim=addMonths(new Date(t.getFullYear(),t.getMonth(),1),120);
+    if(vend>hz) hz=(vend<lim)?vend:lim;
+    items.forEach(function(x){ if(x.rg&&(!last[x.rg]||x.rk>last[x.rg].rk)) last[x.rg]=x; });
+    var made=[];
+    Object.keys(last).forEach(function(g){
+      var l=last[g]; if(l.recEnd) return;
+      var st=new Date(l.recStart+"T00:00:00"), step=(l.recT==="y")?12:1;
+      for(var k=l.rk+1;k<l.rk+400;k++){
+        var d=addMonths(st,k*step); if(d>hz) break;
+        var c=JSON.parse(JSON.stringify(l)); c.id=g+"-"+k; c.rk=k; c.date=ymd(d); delete c.recEnd; delete c.updatedAt;
+        made.push(c);
+      }
+    });
+    if(made.length){ items=items.concat(made); saveItems(made); }
+  }
+  /* 정기결제 삭제: 지운 내역과 그 이후 내역을 모두 지우고, 앞쪽 내역은 그대로 둬요 */
+  function removeSeriesFrom(it){
+    var ids=[], prev=null;
+    items.forEach(function(x){
+      if(x.rg!==it.rg) return;
+      if(x.rk>=it.rk) ids.push(x.id); else if(!prev||x.rk>prev.rk) prev=x;
+    });
+    if(prev) prev.recEnd=true;
+    items=items.filter(function(x){return ids.indexOf(x.id)<0});
+    if(prev) saveItems([prev]); ids.forEach(function(id){ deleteItem(id); });
+  }
   function updRec(){
     var m=$("recMsg");
     if(!(type==="out"&&recOn())){ m.textContent=""; return; }
-    var amt=parseInt($("amt").value,10), n=parseInt($("recN").value,10), y=$("recT").value==="y";
-    if(!amt||amt<1||!n||n<2||n>60){ m.textContent="금액과 반복 횟수(2~60)를 입력하면 "+(y?"매년":"매월")+" 같은 금액이 자동 입력돼요."; return; }
-    var last=addMonths(new Date(($("date").value||ymd(new Date()))+"T00:00:00"),(n-1)*(y?12:1));
-    m.textContent=won(amt)+" × "+n+"회, "+(y?"매년":"매월")+" 같은 날 자동 입력 (마지막 "+ymd(last)+")";
+    m.textContent=($("recT").value==="y"?"매년":"매월")+" 같은 날 같은 금액이 자동으로 입력돼요. 내역을 삭제하면 그 이후 정기결제도 모두 삭제돼요.";
   }
   function syncRec(){
     var show=(type==="out"), on=show&&recOn();
-    $("recBtn").hidden=!show; $("recDetail").hidden=!on; $("recT").hidden=!on; $("recN").hidden=!on; updRec();
+    $("recBtn").hidden=!show; $("recDetail").hidden=!on; updRec();
   }
   function setRec(on){
     $("recBtn").setAttribute("aria-pressed",on);
-    if(on){ setInst(false); if(!$("recN").value) $("recN").value=($("recT").value==="y")?5:12; }
+    if(on) setInst(false);
     syncRec();
   }
-  $("recBtn").onclick=function(){ var on=!recOn(); setRec(on); if(on) $("recN").focus(); };
+  $("recBtn").onclick=function(){ setRec(!recOn()); };
   function setRecT(v){
-    var y=(v==="y"), n=$("recN").value;
+    var y=(v==="y");
     $("recT").value=v; $("recM").setAttribute("aria-pressed",!y); $("recY").setAttribute("aria-pressed",y);
-    if(!n||n==="12"||n==="5") $("recN").value=y?5:12;
     updRec();
   }
   $("recM").onclick=function(){ setRecT("m"); };
   $("recY").onclick=function(){ setRecT("y"); };
-  ["amt","recN","date"].forEach(function(id){ $(id).addEventListener("input",updRec); });
+  ["amt","date"].forEach(function(id){ $(id).addEventListener("input",updRec); });
   $("date").addEventListener("change",updRec);
   $("amt").addEventListener("input",updInst);
   $("instN").addEventListener("input",updInst);
@@ -362,7 +393,7 @@
     } else {
       var t={id:it.grp?mem[0].id:it.id,type:etype,date:date,cat:cat,memo:memo,amt:amt};
       if(pay){ t.pay=pay; t.card=card; }
-      if(it.rec&&!it.grp){ t.rec=it.rec; t.recN=it.recN; t.recT=it.recT; }
+      if(!it.grp){ ["rg","rk","recT","recStart","recEnd","rec","recN"].forEach(function(f){ if(it[f]!==undefined) t[f]=it[f]; }); }
       targets.push(t);
     }
     var tids={}, mids={};
@@ -391,7 +422,7 @@
   document.addEventListener("visibilitychange",function(){ if(document.hidden&&openId){ clearTimeout(saveT); applyEdit(false); } });
 
   var openId=null;
-  function removeItem(id){ deleteItem(id); }
+  function removeItem(id){ var it=items.filter(function(x){return x.id===id})[0]; if(it&&it.rg) removeSeriesFrom(it); else deleteItem(id); }
   function closeDlg(){ clearTimeout(saveT); openId=null; $("ov").classList.remove("on"); }
   function openDlg(id){
     var it=items.filter(function(x){return x.id===id})[0]; if(!it) return;
