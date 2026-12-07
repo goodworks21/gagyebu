@@ -1,0 +1,10 @@
+const assert=require("assert"),B=require("../backup.js");
+let p=B.parse(JSON.stringify({items:[{id:"a",type:"out",date:"2026-02-03",cat:"식비",amt:5,pay:"cash"},{id:"<x>",type:"out",date:"2026-02-03",cat:"a",amt:1}],exportedAt:99}));
+assert(p.ok&&p.data.items.length===1&&p.data.skipped===1&&p.data.items[0].updatedAt===99,"v1 parse + reject bad id");
+assert(!B.parse("not json").ok);
+const csv=B.toCsv([{id:"a",type:"out",date:"2026-02-03",cat:'=cmd,"x"',amt:5,memo:"m"}]);
+assert(csv.startsWith("﻿")&&csv.includes("\"'=cmd,\"\"x\"\"\""),"csv escape");
+const local={records:{a:{id:"a",type:"out",date:"2026-02-03",cat:"식비",amt:5,updatedAt:200},z:{id:"z",type:"in",date:"2026-02-03",cat:"q",amt:1,updatedAt:1}},settings:null};
+let m=B.planMerge(local,p.data); assert.strictEqual(m.items.length,0); 
+let t=0,r=B.planReplace(local,p.data,()=>++t+1000); assert(r.items.some(x=>x.id==="z"&&x.deleted)&&r.stats.deleted===1);
+console.log("backup tests ok");
