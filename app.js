@@ -289,7 +289,14 @@
     syncRec();
   }
   $("recBtn").onclick=function(){ var on=!recOn(); setRec(on); if(on) $("recN").focus(); };
-  $("recT").onchange=function(){ var y=$("recT").value==="y", v=$("recN").value; if(!v||v==="12"||v==="5") $("recN").value=y?5:12; updRec(); };
+  function setRecT(v){
+    var y=(v==="y"), n=$("recN").value;
+    $("recT").value=v; $("recM").setAttribute("aria-pressed",!y); $("recY").setAttribute("aria-pressed",y);
+    if(!n||n==="12"||n==="5") $("recN").value=y?5:12;
+    updRec();
+  }
+  $("recM").onclick=function(){ setRecT("m"); };
+  $("recY").onclick=function(){ setRecT("y"); };
   ["amt","recN","date"].forEach(function(id){ $(id).addEventListener("input",updRec); });
   $("date").addEventListener("change",updRec);
   $("amt").addEventListener("input",updInst);
