@@ -126,7 +126,10 @@
       <label>분류<select id="eCat"></select></label>
       <label id="ePayWrap">지출 방법<select id="ePay"></select></label>
       <label id="eCardWrap">카드<select id="eCard"></select></label>
-      <div class="row2" id="eInstWrap"><button type="button" class="inst" id="eInstBtn" aria-pressed="false">할부</button><input type="number" id="eInstN" min="2" max="60" inputmode="numeric" placeholder="개월 수 (2~60)" aria-label="할부 개월 수" hidden></div>
+      <div class="row2" id="eInstWrap"><button type="button" class="inst" id="eInstBtn" aria-pressed="false">할부</button><button type="button" class="inst" id="eRecBtn" aria-pressed="false">정기결제</button></div>
+      <input type="number" id="eInstN" min="2" max="60" inputmode="numeric" placeholder="개월 수 (2~60)" aria-label="할부 개월 수" hidden>
+      <div class="row2" id="eRecDetail" hidden><button type="button" class="inst" id="eRecM" aria-pressed="true">매월</button><button type="button" class="inst" id="eRecY" aria-pressed="false">매년</button></div>
+      <input type="hidden" id="eRecT" value="m">
       <p class="hint" id="eInstMsg"></p>
       <label>메모<input type="text" id="eMemo" maxlength="40"></label>
       <label>금액 (원)<input type="number" id="eAmt" inputmode="numeric" min="1"></label>

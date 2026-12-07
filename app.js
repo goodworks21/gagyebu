@@ -349,18 +349,26 @@
     if(CATS.card.indexOf(v)>=0) s.value=v;
   }
   function syncEPay(){
-    var out=(etype==="out"), card=out&&$("ePay").value==="card", on=$("eInstBtn").getAttribute("aria-pressed")==="true";
+    var out=(etype==="out"), card=out&&$("ePay").value==="card";
+    var on=card&&$("eInstBtn").getAttribute("aria-pressed")==="true", ron=out&&$("eRecBtn").getAttribute("aria-pressed")==="true";
     $("ePayWrap").hidden=!out;
     $("eCardWrap").hidden=!card;
-    $("eInstWrap").hidden=!card;
-    $("eInstN").hidden=!(card&&on);
-    $("eInstMsg").textContent=(card&&on)?"할부는 전체가 함께 수정돼요. 날짜는 첫 결제일, 금액은 총 금액이에요.":"";
+    $("eInstWrap").hidden=!out;
+    $("eInstBtn").hidden=!card;
+    $("eInstN").hidden=!on;
+    $("eRecDetail").hidden=!ron;
+    $("eInstMsg").textContent=on?"할부는 전체가 함께 수정돼요. 날짜는 첫 결제일, 금액은 총 금액이에요.":(ron?"정기결제는 이 내역과 이후 내역이 함께 수정돼요 (날짜는 이 내역만). 끄거나 주기를 바꾸면 이후 내역은 삭제돼요.":"");
   }
-  function setEInst(on){ $("eInstBtn").setAttribute("aria-pressed",on); syncEPay(); }
+  function setEInst(on){ $("eInstBtn").setAttribute("aria-pressed",on); if(on) $("eRecBtn").setAttribute("aria-pressed",false); syncEPay(); }
+  function setERec(on){ $("eRecBtn").setAttribute("aria-pressed",on); if(on) $("eInstBtn").setAttribute("aria-pressed",false); syncEPay(); }
+  function setERecT(v){ var y=(v==="y"); $("eRecT").value=y?"y":"m"; $("eRecM").setAttribute("aria-pressed",!y); $("eRecY").setAttribute("aria-pressed",y); }
   $("eInstBtn").onclick=function(){
     var on=$("eInstBtn").getAttribute("aria-pressed")!=="true";
     setEInst(on); if(on) $("eInstN").focus(); autosave();
   };
+  $("eRecBtn").onclick=function(){ setERec($("eRecBtn").getAttribute("aria-pressed")!=="true"); autosave(); };
+  $("eRecM").onclick=function(){ setERecT("m"); autosave(); };
+  $("eRecY").onclick=function(){ setERecT("y"); autosave(); };
   var etype="out";
   function setEType(sel){
     $("eOut").setAttribute("aria-pressed",etype==="out");
@@ -380,7 +388,7 @@
   var eSnap="";
   function formState(){
     return [etype,$("eDate").value,$("eCat").value,$("eMemo").value.trim(),$("eAmt").value,$("ePay").value,$("eCard").value,
-      $("eInstBtn").getAttribute("aria-pressed"),$("eInstN").value].join("|");
+      $("eInstBtn").getAttribute("aria-pressed"),$("eInstN").value,$("eRecBtn").getAttribute("aria-pressed"),$("eRecT").value].join("|");
   }
   function applyEdit(showErr){
     var it=items.filter(function(x){return x.id===openId})[0];
@@ -390,12 +398,24 @@
     if(!amt||amt<1){ if(showErr) $("eErr").textContent="금액을 1원 이상 입력하세요."; return false; }
     var pay=(etype==="out")?$("ePay").value:"", card=(pay==="card")?$("eCard").value.trim().slice(0,20):"";
     var instOn=(pay==="card"&&$("eInstBtn").getAttribute("aria-pressed")==="true"), n=parseInt($("eInstN").value,10);
+    var recOn=(etype==="out"&&!instOn&&$("eRecBtn").getAttribute("aria-pressed")==="true"), rT=($("eRecT").value==="y")?"y":"m";
     if(instOn&&(!n||n<2||n>60)){ if(showErr) $("eErr").textContent="할부 개월 수를 2~60 사이로 입력하세요."; return false; }
     $("eErr").textContent="";
     var fs=formState();
     if(fs===eSnap) return true;
     var memo=$("eMemo").value.trim(), cat=$("eCat").value;
-    var mem=members(it), baseId=it.grp?mem[0].id.replace(/-\d+$/,""):it.id, targets=[], k;
+    var mem=members(it), baseId=it.grp?mem[0].id.replace(/-\d+$/,""):it.id, targets=[], upd=[], extraGone=[], k;
+    var changeSeries=!!it.rg&&(!recOn||rT!==it.recT);
+    if(it.rg){
+      var later=items.filter(function(x){return x.rg===it.rg&&x.rk>it.rk}), prev=null;
+      items.forEach(function(x){ if(x.rg===it.rg&&x.rk<it.rk&&(!prev||x.rk>prev.rk)) prev=x; });
+      if(!changeSeries){
+        later.forEach(function(x){ x.cat=cat; x.memo=memo; x.amt=amt; x.pay=pay; x.card=card; upd.push(x); });
+      } else {
+        later.forEach(function(x){ extraGone.push(x); });
+        if(prev){ prev.recEnd=true; upd.push(prev); }
+      }
+    }
     if(instOn){
       var parts=splitAmt(amt,n), b0=new Date(date+"T00:00:00"), gid=it.grp||(Date.now()+"g");
       for(k=0;k<n;k++){
@@ -404,15 +424,19 @@
     } else {
       var t={id:it.grp?mem[0].id:it.id,type:etype,date:date,cat:cat,memo:memo,amt:amt};
       if(pay){ t.pay=pay; t.card=card; }
-      if(!it.grp){ ["rg","rk","recT","recStart","recEnd","rec","recN"].forEach(function(f){ if(it[f]!==undefined) t[f]=it[f]; }); }
+      if(recOn){
+        if(it.rg&&!changeSeries){ ["rg","rk","recT","recStart","recEnd"].forEach(function(f){ if(it[f]!==undefined) t[f]=it[f]; }); }
+        else { t.rg=t.id; t.rk=0; t.recT=rT; t.recStart=date; }
+      }
       targets.push(t);
     }
-    var tids={}, mids={};
+    var tids={}, mids={}, gids={};
     targets.forEach(function(x){ tids[x.id]=1; });
     mem.forEach(function(x){ mids[x.id]=1; });
-    var gone=mem.filter(function(x){return !tids[x.id]});
-    items=items.filter(function(x){return !mids[x.id]}).concat(targets);
-    saveItems(targets);
+    var gone=mem.filter(function(x){return !tids[x.id]}).concat(extraGone);
+    gone.forEach(function(x){ gids[x.id]=1; });
+    items=items.filter(function(x){return !mids[x.id]&&!gids[x.id]}).concat(targets);
+    saveItems(targets.concat(upd));
     gone.forEach(function(x){ deleteItem(x.id); });
     if(!tids[openId]) openId=targets[0].id;
     eSnap=fs;
@@ -457,6 +481,8 @@
     $("eAmt").value=it.grp?mem.reduce(function(a,x){return a+x.amt},0):it.amt;
     $("eInstN").value=it.grp?it.instN:"";
     setEInst(!!it.grp);
+    setERecT(it.recT);
+    setERec(!!it.rg);
     $("eErr").textContent="";
     eSnap=formState();
     $("ov").classList.add("on");
