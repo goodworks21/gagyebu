@@ -142,7 +142,7 @@
       return;
     }
     var it0=items.filter(function(x){return x.id===id})[0];
-    if(it0&&it0.rg&&armedDel!==id){
+    if(it0&&(it0.rg||it0.grp)&&armedDel!==id){
       armedDel=id; e.target.textContent="이후 모두 삭제"; e.target.style.cssText="font-size:12px;color:var(--bad)";
       clearTimeout(armT); armT=setTimeout(function(){ armedDel=null; render(); },4000);
       return;
@@ -295,6 +295,17 @@
     });
     if(made.length){ items=items.concat(made); saveItems(made); }
   }
+  /* 할부 삭제: 지운 내역과 그 이후 할부 내역을 모두 지우고, 앞쪽 내역은 그대로 둬요 */
+  function removeInstFrom(it){
+    var ids=[], rest=[];
+    items.forEach(function(x){
+      if(x.grp!==it.grp) return;
+      if(x.inst>=it.inst) ids.push(x.id); else rest.push(x);
+    });
+    rest.forEach(function(x){ x.instN=rest.length; });
+    items=items.filter(function(x){return ids.indexOf(x.id)<0});
+    if(rest.length) saveItems(rest); ids.forEach(function(id){ deleteItem(id); });
+  }
   /* 정기결제 삭제: 지운 내역과 그 이후 내역을 모두 지우고, 앞쪽 내역은 그대로 둬요 */
   function removeSeriesFrom(it){
     var ids=[], prev=null;
@@ -422,7 +433,7 @@
   document.addEventListener("visibilitychange",function(){ if(document.hidden&&openId){ clearTimeout(saveT); applyEdit(false); } });
 
   var openId=null;
-  function removeItem(id){ var it=items.filter(function(x){return x.id===id})[0]; if(it&&it.rg) removeSeriesFrom(it); else deleteItem(id); }
+  function removeItem(id){ var it=items.filter(function(x){return x.id===id})[0]; if(it&&it.rg) removeSeriesFrom(it); else if(it&&it.grp) removeInstFrom(it); else deleteItem(id); }
   function closeDlg(){ clearTimeout(saveT); openId=null; $("ov").classList.remove("on"); }
   function openDlg(id){
     var it=items.filter(function(x){return x.id===id})[0]; if(!it) return;
