@@ -1,6 +1,6 @@
 /* 서비스 워커: 한 번 열어 두면 인터넷 없이도 열리게 파일을 저장해 둔다.
    앱 파일을 고쳐 올린 뒤에는 아래 VERSION 숫자를 올려야 기존 사용자에게 새 파일이 반영된다. */
-var VERSION = "v9";
+var VERSION = "v10";
 var CACHE = "gagyebu-" + VERSION;
 var FILES = [
   "./", "index.html", "styles.css", "app.js", "storage.js", "sync.js", "backup.js",
