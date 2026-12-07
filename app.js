@@ -489,6 +489,7 @@
     $("dClose").focus();
   }
   $("dClose").onclick=function(){ commitDlg(); };
+  $("dCancel").onclick=function(){ clearTimeout(saveT); applyEdit(false); closeDlg(); render(); };
   /* 내역 삭제는 목록의 × 버튼으로만 */
   $("ov").onclick=function(e){ if(e.target===$("ov")) commitDlg(); };
   document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&openId) commitDlg(); });
