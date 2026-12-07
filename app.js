@@ -251,7 +251,7 @@
   function addMonths(d,k){ var y=d.getFullYear(), m=d.getMonth()+k, day=d.getDate(); var last=new Date(y,m+1,0).getDate(); return new Date(y,m,Math.min(day,last)); }
   function updInst(){
     var m=$("instMsg"), on=$("instBtn").getAttribute("aria-pressed")==="true";
-    if(!on||$("instRow").hidden){ m.textContent=""; return; }
+    if(!on||$("instBtn").hidden){ m.textContent=""; return; }
     var amt=parseInt($("amt").value,10), n=parseInt($("instN").value,10);
     if(!amt||amt<1||!n||n<2||n>60){ m.textContent="총 금액과 개월 수(2~60)를 입력하면 매월 금액이 계산돼요."; return; }
     var p=splitAmt(amt,n);
@@ -260,7 +260,7 @@
   function setInst(on){ $("instBtn").setAttribute("aria-pressed",on); $("instN").hidden=!on; updInst(); }
   function syncInst(){
     var show=(type==="out"&&$("pay").value==="card");
-    $("instRow").hidden=!show;
+    $("instBtn").hidden=!show; $("instRow").hidden=(type!=="out");
     $("instN").hidden=!(show&&$("instBtn").getAttribute("aria-pressed")==="true");
     updInst();
   }
@@ -281,7 +281,7 @@
   }
   function syncRec(){
     var show=(type==="out"), on=show&&recOn();
-    $("recRow").hidden=!show; $("recT").hidden=!on; $("recN").hidden=!on; updRec();
+    $("recBtn").hidden=!show; $("recDetail").hidden=!on; $("recT").hidden=!on; $("recN").hidden=!on; updRec();
   }
   function setRec(on){
     $("recBtn").setAttribute("aria-pressed",on);
