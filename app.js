@@ -18,7 +18,7 @@
   }
   function notify(){ try{ GagyebuSync.changed(); }catch(e){} }
   function saveItems(list){
-    var recs=list.map(function(it){ it.updatedAt=stamp(); return clone(it); });
+    var recs=list.map(function(it){ it.updatedAt=stamp(); delete tombs[it.id]; return clone(it); });
     return enqueue(function(){ return Store.putItems(recs,{dirty:true}).then(notify); });
   }
   function deleteItem(id){
@@ -42,6 +42,7 @@
     $("payRow").hidden=(type!=="out");
     fillCardSel();
     syncInst();
+    syncRec();
   }
   $("tOut").onclick=function(){type="out";fillCats()};
   $("tIn").onclick=function(){type="in";fillCats()};
@@ -57,7 +58,19 @@
     var it={id:newId(),type:type,date:date,cat:$("cat").value,memo:$("memo").value.trim(),amt:amt};
     if(type==="out"){ it.pay=$("pay").value; it.card=(it.pay==="card")?$("payCard").value.trim().slice(0,20):""; }
     var instOn=(type==="out"&&it.pay==="card"&&$("instBtn").getAttribute("aria-pressed")==="true");
-    if(instOn){
+    var recNow=(type==="out"&&recOn());
+    if(recNow){
+      var rn=parseInt($("recN").value,10);
+      if(!rn||rn<2||rn>60){ $("err").textContent="반복 횟수를 2~60 사이로 입력하세요."; return; }
+      var rstep=($("recT").value==="y")?12:1, rbase=new Date(date+"T00:00:00"), rmade=[];
+      for(var q=0;q<rn;q++){
+        var rc=JSON.parse(JSON.stringify(it));
+        rc.id=it.id+"-"+(q+1); rc.date=ymd(addMonths(rbase,q*rstep));
+        rc.rec=q+1; rc.recN=rn; rc.recT=$("recT").value;
+        items.push(rc); rmade.push(rc);
+      }
+      saveItems(rmade);
+    } else if(instOn){
       var n=parseInt($("instN").value,10);
       if(!n||n<2||n>60){ $("err").textContent="할부 개월 수를 2~60 사이로 입력하세요."; return; }
       var parts=splitAmt(amt,n), base=new Date(date+"T00:00:00"), gid=Date.now()+"g", made=[];
@@ -74,7 +87,7 @@
       items.push(it);
       saveItems([it]);
     }
-    $("amt").value="";$("memo").value="";$("instN").value="";setInst(false);
+    $("amt").value="";$("memo").value="";$("instN").value="";setInst(false);setRec(false);$("recN").value="";
     var d=new Date(date+"T00:00:00"); cur=new Date(d.getFullYear(),d.getMonth(),1);
     render();
   };
@@ -95,7 +108,7 @@
 
     var tot={};
     items.forEach(function(i){var k=i.date.slice(0,7);var t=tot[k]||(tot[k]={in:0,out:0});t[i.type]+=i.amt;});
-    var mk=Object.keys(tot).sort().reverse(), ta=0, tb=0, f=function(n){return n.toLocaleString("ko-KR")};
+    var nowYm=ym(new Date()), mk=Object.keys(tot).filter(function(k){return k<=nowYm}).sort(), ta=0, tb=0, f=function(n){return n.toLocaleString("ko-KR")};
     var sg=function(n){return (n<0?"−":"")+f(Math.abs(n))};
     var mh="";
     if(mk.length){
@@ -220,13 +233,13 @@
   }
   function sublineHtml(i){
     var il=(typeof i.inst==="number"&&typeof i.instN==="number")?i.inst+"/"+i.instN+" 할부":"";
-    var pl=[payLabel(i),il].filter(Boolean).join(" · ");
+    var pl=[payLabel(i),il,recLabel(i)].filter(Boolean).join(" · ");
     var memo=(typeof i.memo==="string")?i.memo:"";
     return '<span class="sub">'+(pl?'<span class="pl">'+esc(pl)+(memo?' · ':'')+'</span>':'')+(memo?'<span class="memo">'+esc(memo)+'</span>':'')+'</span>';
   }
   function subline(i){
     var il=(typeof i.inst==="number"&&typeof i.instN==="number")?i.inst+"/"+i.instN+" 할부":"";
-    return [payLabel(i),il,(typeof i.memo==="string"?i.memo:"")].filter(Boolean).join(" · ");
+    return [payLabel(i),il,recLabel(i),(typeof i.memo==="string"?i.memo:"")].filter(Boolean).join(" · ");
   }
   function refreshCards(){
     var cnt={};
@@ -254,8 +267,31 @@
   $("instBtn").onclick=function(){
     var on=$("instBtn").getAttribute("aria-pressed")!=="true";
     setInst(on);
-    if(on) $("instN").focus();
+    if(on){ setRec(false); $("instN").focus(); }
   };
+  function recOn(){ return $("recBtn").getAttribute("aria-pressed")==="true"; }
+  function recLabel(i){ return (typeof i.rec==="number"&&typeof i.recN==="number")?"정기 "+(i.recT==="y"?"매년":"매월")+" "+i.rec+"/"+i.recN:""; }
+  function updRec(){
+    var m=$("recMsg");
+    if(!(type==="out"&&recOn())){ m.textContent=""; return; }
+    var amt=parseInt($("amt").value,10), n=parseInt($("recN").value,10), y=$("recT").value==="y";
+    if(!amt||amt<1||!n||n<2||n>60){ m.textContent="금액과 반복 횟수(2~60)를 입력하면 "+(y?"매년":"매월")+" 같은 금액이 자동 입력돼요."; return; }
+    var last=addMonths(new Date(($("date").value||ymd(new Date()))+"T00:00:00"),(n-1)*(y?12:1));
+    m.textContent=won(amt)+" × "+n+"회, "+(y?"매년":"매월")+" 같은 날 자동 입력 (마지막 "+ymd(last)+")";
+  }
+  function syncRec(){
+    var show=(type==="out"), on=show&&recOn();
+    $("recRow").hidden=!show; $("recT").hidden=!on; $("recN").hidden=!on; updRec();
+  }
+  function setRec(on){
+    $("recBtn").setAttribute("aria-pressed",on);
+    if(on){ setInst(false); if(!$("recN").value) $("recN").value=($("recT").value==="y")?5:12; }
+    syncRec();
+  }
+  $("recBtn").onclick=function(){ var on=!recOn(); setRec(on); if(on) $("recN").focus(); };
+  $("recT").onchange=function(){ var y=$("recT").value==="y", v=$("recN").value; if(!v||v==="12"||v==="5") $("recN").value=y?5:12; updRec(); };
+  ["amt","recN","date"].forEach(function(id){ $(id).addEventListener("input",updRec); });
+  $("date").addEventListener("change",updRec);
   $("amt").addEventListener("input",updInst);
   $("instN").addEventListener("input",updInst);
   function fillCardSel(){
@@ -264,10 +300,18 @@
     if(CATS.card.indexOf(v)>=0) s.value=v;
   }
   function syncEPay(){
-    var out=(etype==="out");
+    var out=(etype==="out"), card=out&&$("ePay").value==="card", on=$("eInstBtn").getAttribute("aria-pressed")==="true";
     $("ePayWrap").hidden=!out;
-    $("eCardWrap").hidden=!(out&&$("ePay").value==="card");
+    $("eCardWrap").hidden=!card;
+    $("eInstWrap").hidden=!card;
+    $("eInstN").hidden=!(card&&on);
+    $("eInstMsg").textContent=(card&&on)?"할부는 전체가 함께 수정돼요. 날짜는 첫 결제일, 금액은 총 금액이에요.":"";
   }
+  function setEInst(on){ $("eInstBtn").setAttribute("aria-pressed",on); syncEPay(); }
+  $("eInstBtn").onclick=function(){
+    var on=$("eInstBtn").getAttribute("aria-pressed")!=="true";
+    setEInst(on); if(on) $("eInstN").focus(); autosave();
+  };
   var etype="out";
   function setEType(sel){
     $("eOut").setAttribute("aria-pressed",etype==="out");
@@ -281,31 +325,59 @@
   $("eOut").onclick=function(){ etype="out"; setEType(""); autosave(); };
   $("eIn").onclick=function(){ etype="in"; setEType(""); autosave(); };
   var saveT=null;
+  function members(it){
+    return it.grp?items.filter(function(x){return x.grp===it.grp}).sort(function(a,b){return a.inst-b.inst}):[it];
+  }
+  var eSnap="";
+  function formState(){
+    return [etype,$("eDate").value,$("eCat").value,$("eMemo").value.trim(),$("eAmt").value,$("ePay").value,$("eCard").value,
+      $("eInstBtn").getAttribute("aria-pressed"),$("eInstN").value].join("|");
+  }
   function applyEdit(showErr){
     var it=items.filter(function(x){return x.id===openId})[0];
     if(!it) return true;
     var amt=parseInt($("eAmt").value,10), date=$("eDate").value;
     if(!date){ if(showErr) $("eErr").textContent="날짜를 선택하세요."; return false; }
     if(!amt||amt<1){ if(showErr) $("eErr").textContent="금액을 1원 이상 입력하세요."; return false; }
-    $("eErr").textContent="";
-    var memo=$("eMemo").value.trim(), cat=$("eCat").value;
     var pay=(etype==="out")?$("ePay").value:"", card=(pay==="card")?$("eCard").value.trim().slice(0,20):"";
-    var changed=it.type!==etype||it.date!==date||it.cat!==cat||(it.memo||"")!==memo||it.amt!==amt||(it.pay||"")!==pay||(it.card||"")!==card;
-    if(changed){
-      it.type=etype; it.date=date; it.cat=cat; it.memo=memo; it.amt=amt;
-      if(pay){ it.pay=pay; it.card=card; } else { delete it.pay; delete it.card; }
-      saveItems([it]);
-      var d=new Date(date+"T00:00:00"); cur=new Date(d.getFullYear(),d.getMonth(),1);
-      $("dAmt").textContent=(it.type==="in"?"+":"−")+won(it.amt);
-      $("dAmt").className="amt "+(it.type==="in"?"in":"out");
-      render();
+    var instOn=(pay==="card"&&$("eInstBtn").getAttribute("aria-pressed")==="true"), n=parseInt($("eInstN").value,10);
+    if(instOn&&(!n||n<2||n>60)){ if(showErr) $("eErr").textContent="할부 개월 수를 2~60 사이로 입력하세요."; return false; }
+    $("eErr").textContent="";
+    var fs=formState();
+    if(fs===eSnap) return true;
+    var memo=$("eMemo").value.trim(), cat=$("eCat").value;
+    var mem=members(it), baseId=it.grp?mem[0].id.replace(/-\d+$/,""):it.id, targets=[], k;
+    if(instOn){
+      var parts=splitAmt(amt,n), b0=new Date(date+"T00:00:00"), gid=it.grp||(Date.now()+"g");
+      for(k=0;k<n;k++){
+        targets.push({id:baseId+"-"+(k+1),type:"out",date:ymd(addMonths(b0,k)),cat:cat,memo:memo,amt:parts[k],pay:"card",card:card,inst:k+1,instN:n,grp:gid});
+      }
+    } else {
+      var t={id:it.grp?mem[0].id:it.id,type:etype,date:date,cat:cat,memo:memo,amt:amt};
+      if(pay){ t.pay=pay; t.card=card; }
+      if(it.rec&&!it.grp){ t.rec=it.rec; t.recN=it.recN; t.recT=it.recT; }
+      targets.push(t);
     }
+    var tids={}, mids={};
+    targets.forEach(function(x){ tids[x.id]=1; });
+    mem.forEach(function(x){ mids[x.id]=1; });
+    var gone=mem.filter(function(x){return !tids[x.id]});
+    items=items.filter(function(x){return !mids[x.id]}).concat(targets);
+    saveItems(targets);
+    gone.forEach(function(x){ deleteItem(x.id); });
+    if(!tids[openId]) openId=targets[0].id;
+    eSnap=fs;
+    var op=items.filter(function(x){return x.id===openId})[0]||targets[0];
+    $("dAmt").textContent=(op.type==="in"?"+":"−")+won(op.amt);
+    $("dAmt").className="amt "+(op.type==="in"?"in":"out");
+    var d=new Date(date+"T00:00:00"); cur=new Date(d.getFullYear(),d.getMonth(),1);
+    render();
     return true;
   }
   function autosave(){ clearTimeout(saveT); saveT=setTimeout(function(){ applyEdit(false); },300); }
   function commitDlg(){ clearTimeout(saveT); if(applyEdit(true)){ closeDlg(); render(); } }
   $("ePay").addEventListener("change",syncEPay);
-  ["eDate","eCat","eMemo","eAmt","ePay","eCard"].forEach(function(fid){
+  ["eDate","eCat","eMemo","eAmt","ePay","eCard","eInstN"].forEach(function(fid){
     $(fid).addEventListener("input",autosave);
     $(fid).addEventListener("change",autosave);
   });
@@ -330,11 +402,14 @@
     if(cv&&cl.indexOf(cv)<0) cl.push(cv);
     $("eCard").innerHTML=['<option value="">선택 안 함</option>'].concat(cl.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'})).join("");
     $("eCard").value=cv;
-    syncEPay();
-    $("eDate").value=it.date;
+    var mem=members(it);
+    $("eDate").value=it.grp?mem[0].date:it.date;
     $("eMemo").value=it.memo||"";
-    $("eAmt").value=it.amt;
+    $("eAmt").value=it.grp?mem.reduce(function(a,x){return a+x.amt},0):it.amt;
+    $("eInstN").value=it.grp?it.instN:"";
+    setEInst(!!it.grp);
     $("eErr").textContent="";
+    eSnap=formState();
     $("ov").classList.add("on");
     $("dClose").focus();
   }

@@ -53,6 +53,9 @@
         o.inst = x.inst; o.instN = x.instN;
       }
       if (typeof x.grp === "string" && ID_RE.test(x.grp)) o.grp = x.grp;
+      if (Number.isInteger(x.rec) && Number.isInteger(x.recN) && x.recN >= 2 && x.recN <= 60 && x.rec >= 1 && x.rec <= x.recN && (x.recT === "m" || x.recT === "y")) {
+        o.rec = x.rec; o.recN = x.recN; o.recT = x.recT;
+      }
     }
     return o;
   }

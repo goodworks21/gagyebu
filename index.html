@@ -47,6 +47,12 @@
       <input type="number" id="instN" min="2" max="60" inputmode="numeric" placeholder="개월 수 (2~60)" aria-label="할부 개월 수" hidden>
     </div>
     <p class="hint" id="instMsg" role="status"></p>
+    <div class="row2" id="recRow">
+      <button type="button" class="inst" id="recBtn" aria-pressed="false">정기결제</button>
+      <select id="recT" aria-label="반복 주기" hidden><option value="m">매월</option><option value="y">매년</option></select>
+    </div>
+    <input type="number" id="recN" min="2" max="60" inputmode="numeric" placeholder="반복 횟수 (2~60)" aria-label="반복 횟수" hidden>
+    <p class="hint" id="recMsg" role="status"></p>
     <input type="text" id="memo" placeholder="메모 (선택)" maxlength="40" aria-label="메모">
     <input type="number" id="amt" placeholder="금액 (원)" inputmode="numeric" min="1" aria-label="금액">
     <p class="err" id="err" role="alert"></p>
@@ -119,6 +125,8 @@
       <label>분류<select id="eCat"></select></label>
       <label id="ePayWrap">지출 방법<select id="ePay"></select></label>
       <label id="eCardWrap">카드<select id="eCard"></select></label>
+      <div class="row2" id="eInstWrap"><button type="button" class="inst" id="eInstBtn" aria-pressed="false">할부</button><input type="number" id="eInstN" min="2" max="60" inputmode="numeric" placeholder="개월 수 (2~60)" aria-label="할부 개월 수" hidden></div>
+      <p class="hint" id="eInstMsg"></p>
       <label>메모<input type="text" id="eMemo" maxlength="40"></label>
       <label>금액 (원)<input type="number" id="eAmt" inputmode="numeric" min="1"></label>
     </div>
