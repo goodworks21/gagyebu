@@ -9,7 +9,7 @@ main{max-width:520px;margin:0 auto;padding:20px 16px 48px}
 .mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 .mnav h1{font-size:22px;margin:0;font-weight:700}
 button{font:inherit;color:inherit;cursor:pointer}
-.ic{width:52px;height:52px;border-radius:50%;border:0;background:var(--acc);color:var(--accink);font-size:32px;font-weight:700;line-height:1;padding:0 0 4px}
+.ic{width:36px;height:36px;border-radius:50%;border:0;background:var(--acc);color:var(--accink);font-size:22px;font-weight:700;line-height:1;padding:0 0 3px}
 .ic:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--good);outline-offset:2px}
 .sum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .bal{font-size:28px;line-height:1.25;font-weight:700;letter-spacing:-.5px}
