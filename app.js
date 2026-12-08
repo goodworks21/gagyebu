@@ -49,6 +49,12 @@
   $("prev").onclick=function(){cur.setMonth(cur.getMonth()-1);render()};
   $("next").onclick=function(){cur.setMonth(cur.getMonth()+1);render()};
 
+  var toastT=null;
+  function toast(t){
+    var e=$("toast"); if(!e){ e=document.createElement("div"); e.id="toast"; e.className="toast"; e.setAttribute("role","status"); document.body.appendChild(e); }
+    e.textContent=t; void e.offsetWidth; e.classList.add("on");
+    clearTimeout(toastT); toastT=setTimeout(function(){ e.classList.remove("on"); },1600);
+  }
   $("save").onclick=function(){
     var amt=parseInt($("amt").value,10), date=$("date").value;
     if(!date){$("err").textContent="날짜를 선택하세요.";return}
@@ -80,7 +86,7 @@
       items.push(it);
       saveItems([it]);
     }
-    $("amt").value="";$("memo").value="";$("instN").value="";setInst(false);setRec(false);
+    $("amt").value="";$("memo").value="";$("instN").value="";setInst(false);setRec(false);toast("저장되었습니다");
     var d=new Date(date+"T00:00:00"); cur=new Date(d.getFullYear(),d.getMonth(),1);
     render();
   };
