@@ -100,13 +100,19 @@
     $("mt").textContent=cur.getFullYear()+"년 "+(cur.getMonth()+1)+"월";
     var m=ym(cur);
     var list=items.filter(function(i){return i.date.slice(0,7)===m}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
-    var inc=0,exp=0,byCat={};
-    list.forEach(function(i){ if(i.type==="in")inc+=i.amt; else {exp+=i.amt;byCat[i.cat]=(byCat[i.cat]||0)+i.amt;} });
+    var inc=0,exp=0,byCat={},fut=0,todayT=ymd(new Date());
+    list.forEach(function(i){
+      if(i.type==="in"){ inc+=i.amt; return; }
+      byCat[i.cat]=(byCat[i.cat]||0)+i.amt;
+      if((i.grp||i.rg||typeof i.rec==="number")&&i.date>todayT) fut+=i.amt; else exp+=i.amt;
+    });
     var bal=inc-exp;
     $("bal").textContent=(bal<0?"−":"")+won(Math.abs(bal));
     $("bal").className=bal<0?"bad":"";
     $("inc").textContent=won(inc);
     $("exp").textContent=won(exp);
+    $("allExp").textContent=won(exp+fut);
+    $("futExp").textContent=won(fut);
 
     var tot={};
     items.forEach(function(i){var k=i.date.slice(0,7);var t=tot[k]||(tot[k]={in:0,out:0});t[i.type]+=i.amt;});
