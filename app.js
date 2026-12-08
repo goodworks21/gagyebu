@@ -52,6 +52,8 @@
   var toastT=null;
   function toast(t){
     var e=$("toast"); if(!e){ e=document.createElement("div"); e.id="toast"; e.className="toast"; e.setAttribute("role","status"); document.body.appendChild(e); }
+    var a=$("save").getBoundingClientRect();
+    e.style.top=(a.bottom+10)+"px"; e.style.left=(a.left+a.width/2)+"px";
     e.textContent=t; void e.offsetWidth; e.classList.add("on");
     clearTimeout(toastT); toastT=setTimeout(function(){ e.classList.remove("on"); },1600);
   }
