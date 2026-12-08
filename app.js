@@ -125,9 +125,10 @@
     if(!list.length){ $("list").innerHTML='<div class="empty">내역이 없습니다. 위에서 첫 내역을 추가하세요.</div>'; return; }
     var html="",last="";
     var wd=["일","월","화","수","목","금","토"];
+    var todayS=ymd(new Date());
     list.forEach(function(i){
       if(i.date!==last){ var d=new Date(i.date+"T00:00:00"); html+='<div class="day">'+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+wd[d.getDay()]+")</div>"; last=i.date; }
-      html+='<div class="item" tabindex="0" role="button" data-open="'+i.id+'"><div class="t '+(i.type==="in"?"in":"out")+'">'+esc(i.cat)+sublineHtml(i)+'</div>'+
+      html+='<div class="item'+((i.grp||i.rg||typeof i.rec==="number")&&i.date>todayS?' fut':'')+'" tabindex="0" role="button" data-open="'+i.id+'"><div class="t '+(i.type==="in"?"in":"out")+'">'+esc(i.cat)+sublineHtml(i)+'</div>'+
         '<b class="'+(i.type==="in"?"in":"out")+'">'+(i.type==="in"?"+":"−")+won(i.amt)+'</b>'+
         '<button class="del" data-id="'+i.id+'" aria-label="삭제">×</button></div>';
     });
