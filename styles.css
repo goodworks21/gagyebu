@@ -91,3 +91,6 @@ label.expb{display:block;cursor:pointer}
 .allx summary{cursor:pointer;color:var(--sub);padding:2px 0}
 .arow{display:flex;justify-content:space-between;margin-top:4px}
 .arow b{font-weight:700}
+input[type=date]{text-align:left;min-height:42px}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+.inst{text-align:left}
