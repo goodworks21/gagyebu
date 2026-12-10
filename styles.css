@@ -94,3 +94,6 @@ label.expb{display:block;cursor:pointer}
 input[type=date]{text-align:left;min-height:42px}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
 .inst{text-align:left}
+.sum{text-align:center}
+.io{justify-content:center;gap:40px}
+.allx summary{text-align:center}
