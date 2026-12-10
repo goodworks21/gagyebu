@@ -102,3 +102,6 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .add .err:empty{display:none}
 .add .seg button,#ov .seg button{height:42px;padding-top:0;padding-bottom:0}
 .add .go{height:44px;padding-top:0;padding-bottom:0}
+.row2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.add input[type=date],.efields input[type=date]{display:block;width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;line-height:42px;padding-left:10px;padding-right:10px;background:var(--bg)}
+.add select,.efields select{display:block;width:100%;min-width:0}
