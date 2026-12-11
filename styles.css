@@ -105,3 +105,4 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .row2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .add input[type=date],.efields input[type=date]{display:block;width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;line-height:42px;padding-left:10px;padding-right:10px;background:var(--bg)}
 .add select,.efields select{display:block;width:100%;min-width:0}
+.mnav{justify-content:center;gap:14px}
