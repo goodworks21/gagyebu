@@ -45,7 +45,7 @@
       updatedAt: isNum(x.updatedAt) ? x.updatedAt : (fallbackTs || 0)
     };
     if (x.type === "out") {
-      if (x.pay === "card" || x.pay === "cash") {
+      if (x.pay === "card" || x.pay === "cash" || x.pay === "bank") {
         o.pay = x.pay;
         o.card = isStr(x.card, 40) ? x.card : "";
       }
@@ -186,7 +186,7 @@
     rows.forEach(function (i) {
       lines.push([
         i.date, i.type === "in" ? "수입" : "지출", csvText(i.cat), i.amt,
-        i.pay === "card" ? "카드" : i.pay === "cash" ? "현금" : "",
+        i.pay === "card" ? "카드" : i.pay === "cash" ? "현금" : i.pay === "bank" ? "계좌이체" : "",
         csvText(i.card || ""),
         i.inst && i.instN ? i.inst + "/" + i.instN : "",
         csvText(i.memo || "")

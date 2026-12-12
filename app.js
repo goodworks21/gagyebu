@@ -244,6 +244,7 @@
   function payLabel(i){
     if(i.type!=="out") return "";
     if(i.pay==="cash") return "현금";
+    if(i.pay==="bank") return "계좌이체";
     if(i.pay==="card") return (typeof i.card==="string"&&i.card)?"카드("+i.card+")":"카드";
     return "";
   }
@@ -481,7 +482,7 @@
     $("dAmt").textContent=(it.type==="in"?"+":"−")+won(it.amt);
     $("dAmt").className="amt "+cls;
     etype=it.type; setEType(it.cat);
-    var po=[["card","카드"],["cash","현금"]];
+    var po=[["card","카드"],["cash","현금"],["bank","계좌이체"]];
     if(!it.pay) po.push(["","미지정"]);
     $("ePay").innerHTML=po.map(function(p){return '<option value="'+p[0]+'">'+p[1]+'</option>'}).join("");
     $("ePay").value=it.pay||"";
