@@ -108,7 +108,7 @@
     });
     var bal=inc-exp;
     $("bal").textContent=(bal<0?"−":"")+won(Math.abs(bal));
-    $("bal").className=bal<0?"bad":"";
+    $("bal").className=bal>0?"in":(bal<0?"out":"");
     $("inc").textContent=won(inc);
     $("exp").textContent=won(exp);
     $("allExp").textContent=won(exp+fut);
