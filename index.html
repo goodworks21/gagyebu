@@ -58,8 +58,10 @@
     </div>
     <input type="hidden" id="recT" value="m">
     <p class="hint" id="recMsg" role="status"></p>
-    <input type="text" id="memo" placeholder="메모 (선택)" maxlength="40" aria-label="메모">
-    <input type="number" id="amt" placeholder="금액 (원)" inputmode="numeric" min="1" aria-label="금액">
+    <div class="row2">
+      <input type="text" id="memo" placeholder="메모 (선택)" maxlength="40" aria-label="메모">
+      <input type="number" id="amt" placeholder="금액 (원)" inputmode="numeric" min="1" aria-label="금액">
+    </div>
     <p class="err" id="err" role="alert"></p>
     <button type="button" class="lnk" id="catEdit">분류 항목 편집</button>
     <button class="go" id="save">내역 저장</button>
@@ -135,8 +137,10 @@
       <div class="row2" id="eRecDetail" hidden><button type="button" class="inst" id="eRecM" aria-pressed="true">매월</button><button type="button" class="inst" id="eRecY" aria-pressed="false">매년</button></div>
       <input type="hidden" id="eRecT" value="m">
       <p class="hint" id="eInstMsg"></p>
-      <label>메모<input type="text" id="eMemo" maxlength="40"></label>
-      <label>금액 (원)<input type="number" id="eAmt" inputmode="numeric" min="1"></label>
+      <div class="row2">
+        <label>메모<input type="text" id="eMemo" maxlength="40"></label>
+        <label>금액 (원)<input type="number" id="eAmt" inputmode="numeric" min="1"></label>
+      </div>
     </div>
     <p class="err" id="eErr" role="alert"></p>
     <p class="hint">닫으면 수정한 내용이 자동으로 저장돼요.</p>
