@@ -45,7 +45,7 @@
       updatedAt: isNum(x.updatedAt) ? x.updatedAt : (fallbackTs || 0)
     };
     if (x.type === "out") {
-      if (x.pay === "card" || x.pay === "cash" || x.pay === "bank" || x.pay === "cashdg" || x.pay === "cashnp") {
+      if (x.pay && isStr(x.pay, 20)) {
         o.pay = x.pay;
         o.card = isStr(x.card, 40) ? x.card : "";
       }
@@ -83,6 +83,8 @@
     var out = { in: i, out: o, updatedAt: isNum(s.updatedAt) ? s.updatedAt : (fallbackTs || 0) };
     var c = cleanList(s.card);
     if (c) out.card = c;
+    var pv = cleanList(s.pay);
+    if (pv && pv.indexOf("카드") >= 0) out.pay = pv;
     return out;
   }
 
@@ -186,7 +188,7 @@
     rows.forEach(function (i) {
       lines.push([
         i.date, i.type === "in" ? "수입" : "지출", csvText(i.cat), i.amt,
-        i.pay === "card" ? "카드" : i.pay === "cash" ? "현금" : i.pay === "bank" ? "계좌이체" : i.pay === "cashdg" ? "현금(당근)" : i.pay === "cashnp" ? "현금(Npay)" : "",
+        i.pay ? ({ card: "카드", cash: "현금", bank: "계좌이체", cashdg: "현금(당근)", cashnp: "현금(Npay)" }[i.pay] || i.pay) : "",
         csvText(i.card || ""),
         i.inst && i.instN ? i.inst + "/" + i.instN : "",
         csvText(i.memo || "")

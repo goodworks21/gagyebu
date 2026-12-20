@@ -70,7 +70,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .lnk{border:0;background:transparent;color:var(--sub);text-decoration:underline;font-size:13px;justify-self:start;padding:2px 0}
 #ov2 .dlg{max-height:85vh;overflow:auto}
-#ov2 .seg{margin-bottom:6px;grid-template-columns:1fr 1fr 1fr}
+#ov2 .seg{margin-bottom:6px;grid-template-columns:1fr 1fr 1fr 1fr}
 .crow{display:flex;gap:8px;margin-top:8px}
 .crow input{flex:1;min-width:0}
 .cadd{padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:500}

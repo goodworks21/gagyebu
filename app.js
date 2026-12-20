@@ -1,5 +1,5 @@
 (function(){
-  var CATS={out:["식비","교통","주거·통신","문화·여가","행사","유지보수","기타"],in:["저작권","사역","행사","기타"],card:["현대카드","현대하이패스","농협기후동행","롯데카드","신한카드","카카오체크"]};
+  var CATS={pay:["카드","현금","계좌이체","현금(당근)","현금(Npay)"],out:["식비","교통","주거·통신","문화·여가","행사","유지보수","기타"],in:["저작권","사역","행사","기타"],card:["현대카드","현대하이패스","농협기후동행","롯데카드","신한카드","카카오체크"]};
   var items=[], tombs={}, type="out", cur=new Date();
   cur.setDate(1);
 
@@ -35,11 +35,25 @@
   var ymd=function(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
   var ym=function(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)};
 
+  var PAYLEG={"카드":"card","현금":"cash","계좌이체":"bank","현금(당근)":"cashdg","현금(Npay)":"cashnp"}, PAYREV={};
+  Object.keys(PAYLEG).forEach(function(k){ PAYREV[PAYLEG[k]]=k; });
+  function payVal(l){ return PAYLEG[l]||l; }
+  function payName(v){ return PAYREV[v]||v; }
+  function validPay(a){
+    return Array.isArray(a)&&a.length>0&&a.indexOf("카드")>=0&&a.every(function(s){return typeof s==="string"&&s.length>0&&s.length<=20});
+  }
+  function fillPaySel(){
+    var s=$("pay"), v=s.value;
+    s.innerHTML=CATS.pay.map(function(l){return '<option value="'+esc(payVal(l))+'">'+esc(l)+'</option>'}).join("");
+    if(CATS.pay.map(payVal).indexOf(v)>=0) s.value=v;
+  }
+
   function fillCats(){
     $("cat").innerHTML=CATS[type].map(function(c){return "<option>"+c+"</option>"}).join("");
     $("tOut").setAttribute("aria-pressed",type==="out");
     $("tIn").setAttribute("aria-pressed",type==="in");
     $("payRow").hidden=(type!=="out");
+    fillPaySel();
     fillCardSel();
     syncInst();
     syncRec();
@@ -174,12 +188,13 @@
   function applySettings(s){
     if(!validCats(s)) return;
     CATS.in=s.in.slice(); CATS.out=s.out.slice();
+    if(validPay(s.pay)) CATS.pay=s.pay.slice();
     if(Array.isArray(s.card)&&s.card.length&&s.card.every(function(x){return typeof x==="string"&&x.length>0&&x.length<=20})) CATS.card=s.card.slice();
     settingsAt=s.updatedAt||0;
   }
   function saveCats(){
     settingsAt=stamp();
-    var s={in:CATS.in.slice(),out:CATS.out.slice(),card:CATS.card.slice(),updatedAt:settingsAt};
+    var s={in:CATS.in.slice(),out:CATS.out.slice(),card:CATS.card.slice(),pay:CATS.pay.slice(),updatedAt:settingsAt};
     return enqueue(function(){ return Store.putSettings(s,{dirty:true}).then(notify); });
   }
   function refreshSel(){ var v=$("cat").value; fillCats(); if(CATS[type].indexOf(v)>=0) $("cat").value=v; }
@@ -189,7 +204,9 @@
     $("cTabOut").setAttribute("aria-pressed",ctype==="out");
     $("cTabIn").setAttribute("aria-pressed",ctype==="in");
     $("cTabCard").setAttribute("aria-pressed",ctype==="card");
+    $("cTabPay").setAttribute("aria-pressed",ctype==="pay");
     $("cList").innerHTML=CATS[ctype].map(function(c,i){
+      if(ctype==="pay"&&c==="카드") return '<div class="crow"><input type="text" value="'+esc(c)+'" readonly aria-label="분류 이름 (바꿀 수 없음)"></div>';
       return '<div class="crow"><input type="text" maxlength="12" value="'+esc(c)+'" data-i="'+i+'" aria-label="분류 이름"><button type="button" class="del" data-d="'+i+'" aria-label="삭제">×</button></div>';
     }).join("");
   }
@@ -204,17 +221,20 @@
   $("cTabOut").onclick=function(){ ctype="out"; cMsg(""); drawCats(); };
   $("cTabIn").onclick=function(){ ctype="in"; cMsg(""); drawCats(); };
   $("cTabCard").onclick=function(){ ctype="card"; cMsg(""); drawCats(); };
+  $("cTabPay").onclick=function(){ ctype="pay"; cMsg("지출 방법 목록이에요. 이름을 바꾸면 기존 내역도 함께 바뀌고, 삭제해도 기존 내역은 그대로 남아요. 카드는 바꾸거나 지울 수 없어요."); drawCats(); };
   $("cList").onchange=function(e){
     var el=e.target, i=el.getAttribute("data-i");
     if(i===null) return;
     i=+i;
     var nv=el.value.trim(), old=CATS[ctype][i];
+    if(ctype==="pay"&&old==="카드"){ el.value=old; return; }
     if(!nv||nv===old){ el.value=old; return; }
     if(CATS[ctype].indexOf(nv)>=0){ cMsg("이미 있는 이름이에요."); el.value=old; return; }
     CATS[ctype][i]=nv;
     var touched=[];
     items.forEach(function(it){
-      if(ctype==="card"){ if(it.card===old){ it.card=nv; touched.push(it); } }
+      if(ctype==="pay"){ if(it.type==="out"&&it.pay===payVal(old)){ it.pay=payVal(nv); touched.push(it); } }
+      else if(ctype==="card"){ if(it.card===old){ it.card=nv; touched.push(it); } }
       else if(it.type===ctype&&it.cat===old){ it.cat=nv; touched.push(it); }
     });
     if(touched.length) saveItems(touched);
@@ -243,10 +263,7 @@
 
   function payLabel(i){
     if(i.type!=="out") return "";
-    if(i.pay==="cash") return "현금";
-    if(i.pay==="bank") return "계좌이체";
-    if(i.pay==="cashdg") return "현금(당근)";
-    if(i.pay==="cashnp") return "현금(Npay)";
+    if(i.pay&&i.pay!=="card") return payName(i.pay);
     if(i.pay==="card") return (typeof i.card==="string"&&i.card)?"카드("+i.card+")":"카드";
     return "";
   }
@@ -484,7 +501,8 @@
     $("dAmt").textContent=(it.type==="in"?"+":"−")+won(it.amt);
     $("dAmt").className="amt "+cls;
     etype=it.type; setEType(it.cat);
-    var po=[["card","카드"],["cash","현금"],["bank","계좌이체"],["cashdg","현금(당근)"],["cashnp","현금(Npay)"]];
+    var po=CATS.pay.map(function(l){return [payVal(l),l]});
+    if(it.pay&&po.every(function(p){return p[0]!==it.pay})) po.push([it.pay,payName(it.pay)]);
     if(!it.pay) po.push(["","미지정"]);
     $("ePay").innerHTML=po.map(function(p){return '<option value="'+p[0]+'">'+p[1]+'</option>'}).join("");
     $("ePay").value=it.pay||"";
@@ -572,7 +590,7 @@
   }
   function currentBackup(){
     return GagyebuBackup.build({items:items,tombstones:Object.keys(tombs).map(function(k){return tombs[k]}),
-      settings:{in:CATS.in,out:CATS.out,card:CATS.card,updatedAt:settingsAt}});
+      settings:{in:CATS.in,out:CATS.out,card:CATS.card,pay:CATS.pay,updatedAt:settingsAt}});
   }
   // 파일 저장: 아이폰은 공유 시트(파일에 저장), 그 밖에는 일반 내려받기
   function saveFile(name,blob){
