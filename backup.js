@@ -83,6 +83,7 @@
     var out = { in: i, out: o, updatedAt: isNum(s.updatedAt) ? s.updatedAt : (fallbackTs || 0) };
     var c = cleanList(s.card);
     if (c) out.card = c;
+    if (isNum(s.loan) && s.loan >= 0) out.loan = s.loan;
     var pv = cleanList(s.pay);
     if (pv && pv.indexOf("카드") >= 0) out.pay = pv;
     return out;

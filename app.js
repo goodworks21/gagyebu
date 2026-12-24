@@ -1,5 +1,5 @@
 (function(){
-  var CATS={pay:["카드","현금","계좌이체","현금(당근)","현금(Npay)"],out:["식비","교통","주거·통신","문화·여가","행사","유지보수","기타"],in:["저작권","사역","행사","기타"],card:["현대카드","현대하이패스","농협기후동행","롯데카드","신한카드","카카오체크"]};
+  var CATS={loan:0,pay:["카드","현금","계좌이체","현금(당근)","현금(Npay)"],out:["식비","교통","주거·통신","문화·여가","행사","유지보수","기타"],in:["저작권","사역","행사","기타"],card:["현대카드","현대하이패스","농협기후동행","롯데카드","신한카드","카카오체크"]};
   var items=[], tombs={}, type="out", cur=new Date();
   cur.setDate(1);
 
@@ -47,6 +47,31 @@
     s.innerHTML=CATS.pay.map(function(l){return '<option value="'+esc(payVal(l))+'">'+esc(l)+'</option>'}).join("");
     if(CATS.pay.map(payVal).indexOf(v)>=0) s.value=v;
   }
+
+  function ensureLoanCat(){
+    if(CATS.out.indexOf("대출상환")>=0) return;
+    var gi=CATS.out.indexOf("기타");
+    if(gi>=0&&gi===CATS.out.length-1) CATS.out.splice(gi,0,"대출상환"); else CATS.out.push("대출상환");
+    try{ refreshSel(); }catch(x){}
+  }
+  function renderLoan(){
+    var t=CATS.loan||0, paid=0, td=ymd(new Date());
+    items.forEach(function(i){
+      if(i.type==="out"&&i.cat==="대출상환"&&!((i.grp||i.rg||typeof i.rec==="number")&&i.date>td)) paid+=i.amt;
+    });
+    $("loanTxt").innerHTML=t?('대출 남은 총액 <b>'+won(Math.max(0,t-paid))+'</b>'):'대출 남은 총액: 총액을 설정하세요';
+    $("loanSet").textContent=t?"설정":"설정하기";
+  }
+  $("loanSet").onclick=function(){
+    var h=$("loanEdit").hidden; $("loanEdit").hidden=!h;
+    if(h){ $("loanIn").value=CATS.loan||""; $("loanIn").focus(); }
+  };
+  $("loanSave").onclick=function(){
+    var v=parseInt($("loanIn").value,10);
+    CATS.loan=(isNaN(v)||v<0)?0:v;
+    if(CATS.loan>0) ensureLoanCat();
+    $("loanEdit").hidden=true; saveCats(); render();
+  };
 
   function fillCats(){
     $("cat").innerHTML=CATS[type].map(function(c){return "<option>"+c+"</option>"}).join("");
@@ -127,6 +152,7 @@
     $("exp").textContent=won(exp);
     $("allExp").textContent=won(exp+fut);
     $("futExp").textContent=won(fut);
+    renderLoan();
 
     var tot={};
     items.forEach(function(i){var k=i.date.slice(0,7);var t=tot[k]||(tot[k]={in:0,out:0});t[i.type]+=i.amt;});
@@ -189,12 +215,13 @@
     if(!validCats(s)) return;
     CATS.in=s.in.slice(); CATS.out=s.out.slice();
     if(validPay(s.pay)) CATS.pay=s.pay.slice();
+    if(typeof s.loan==="number"&&s.loan>=0) CATS.loan=s.loan;
     if(Array.isArray(s.card)&&s.card.length&&s.card.every(function(x){return typeof x==="string"&&x.length>0&&x.length<=20})) CATS.card=s.card.slice();
     settingsAt=s.updatedAt||0;
   }
   function saveCats(){
     settingsAt=stamp();
-    var s={in:CATS.in.slice(),out:CATS.out.slice(),card:CATS.card.slice(),pay:CATS.pay.slice(),updatedAt:settingsAt};
+    var s={in:CATS.in.slice(),out:CATS.out.slice(),card:CATS.card.slice(),pay:CATS.pay.slice(),loan:CATS.loan||0,updatedAt:settingsAt};
     return enqueue(function(){ return Store.putSettings(s,{dirty:true}).then(notify); });
   }
   function refreshSel(){ var v=$("cat").value; fillCats(); if(CATS[type].indexOf(v)>=0) $("cat").value=v; }
@@ -206,8 +233,8 @@
     $("cTabCard").setAttribute("aria-pressed",ctype==="card");
     $("cTabPay").setAttribute("aria-pressed",ctype==="pay");
     $("cList").innerHTML=CATS[ctype].map(function(c,i){
-      if(ctype==="pay"&&c==="카드") return '<div class="crow"><input type="text" value="'+esc(c)+'" readonly aria-label="분류 이름 (바꿀 수 없음)"></div>';
-      return '<div class="crow"><input type="text" maxlength="12" value="'+esc(c)+'" data-i="'+i+'" aria-label="분류 이름"><button type="button" class="del" data-d="'+i+'" aria-label="삭제">×</button></div>';
+      if(ctype==="pay"&&c==="카드") return '<div class="crow"><input type="text" value="'+esc(c)+'" readonly aria-label="분류 이름 (바꿀 수 없음)"><button type="button" class="mv" data-u="'+i+'" aria-label="위로">▲</button><button type="button" class="mv" data-n="'+i+'" aria-label="아래로">▼</button></div>';
+      return '<div class="crow"><input type="text" maxlength="12" value="'+esc(c)+'" data-i="'+i+'" aria-label="분류 이름"><button type="button" class="mv" data-u="'+i+'" aria-label="위로">▲</button><button type="button" class="mv" data-n="'+i+'" aria-label="아래로">▼</button><button type="button" class="del" data-d="'+i+'" aria-label="삭제">×</button></div>';
     }).join("");
   }
   $("catEdit").onclick=function(){ ctype=type; cMsg(""); drawCats(); $("ov2").classList.add("on"); $("cDone").focus(); };
@@ -241,6 +268,13 @@
     saveCats(); refreshSel(); render(); cMsg("");
   };
   $("cList").onclick=function(e){
+    var mu=e.target.getAttribute&&e.target.getAttribute("data-u"), mn=e.target.getAttribute&&e.target.getAttribute("data-n");
+    if((mu!==null&&mu!==undefined)||(mn!==null&&mn!==undefined)){
+      var isUp=(mu!==null&&mu!==undefined), a=+(isUp?mu:mn), b=isUp?a-1:a+1, L=CATS[ctype];
+      if(b<0||b>=L.length) return;
+      var tmp=L[a]; L[a]=L[b]; L[b]=tmp;
+      drawCats(); try{ refreshSel(); }catch(x){} saveCats(); return;
+    }
     var d=e.target.getAttribute&&e.target.getAttribute("data-d");
     if(d===null||d===undefined) return;
     if(CATS[ctype].length<=1){ cMsg("최소 한 개는 있어야 해요."); return; }
@@ -590,7 +624,7 @@
   }
   function currentBackup(){
     return GagyebuBackup.build({items:items,tombstones:Object.keys(tombs).map(function(k){return tombs[k]}),
-      settings:{in:CATS.in,out:CATS.out,card:CATS.card,pay:CATS.pay,updatedAt:settingsAt}});
+      settings:{in:CATS.in,out:CATS.out,card:CATS.card,pay:CATS.pay,loan:CATS.loan||0,updatedAt:settingsAt}});
   }
   // 파일 저장: 아이폰은 공유 시트(파일에 저장), 그 밖에는 일반 내려받기
   function saveFile(name,blob){

@@ -106,3 +106,10 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .add input[type=date],.efields input[type=date]{display:block;width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;line-height:42px;padding-left:10px;padding-right:10px;background:var(--bg)}
 .add select,.efields select{display:block;width:100%;min-width:0}
 .mnav{justify-content:center;gap:14px}
+.loan{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:13px}
+.loanrow{display:flex;justify-content:center;align-items:center;gap:8px}
+.loanrow b{font-size:15px}
+.loanedit{display:flex;gap:8px;margin-top:8px}
+.loanedit input{flex:1;min-width:0;height:40px}
+.loanedit .cadd{height:40px}
+.mv{border:0;background:transparent;color:var(--sub);font-size:15px;padding:2px 8px}
